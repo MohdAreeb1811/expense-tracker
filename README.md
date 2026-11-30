@@ -1,3 +1,4 @@
+[![CI](https://github.com/MohdAreeb1811/expense-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MohdAreeb1811/expense-tracker/actions/workflows/ci.yml)
 # 💰 Expense Tracker
 
 A full-stack Expense Tracker web application built using **Node.js, Express.js, MongoDB, Mongoose, and EJS**.
