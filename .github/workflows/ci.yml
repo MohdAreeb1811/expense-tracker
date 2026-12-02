@@ -13,9 +13,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy: matrix[20,22]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ${{ matrix.node-version }}
         with:
           node-version: 20
           cache: npm
