@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    ports:
+      - 3000:3000
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/spendwise
+  mongo:
+    image: mongo:latest
+    volumes: 
+      - spendwise-data:/data/db
+      
+    
+volumes:
+  spendwise-data:
+    external: true
