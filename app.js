@@ -10,14 +10,33 @@ const rateLimit = require('express-rate-limit');
 const path = require('path');
 
 const app = express();
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
 
-// ── Database ──────────────────────────────────────────────────────────────────
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('✅  MongoDB connected'))
-  .catch(err => console.error('❌  MongoDB error:', err));
+if (!process.env.MONGODB_URI) {
+  throw new Error('MONGODB_URI is missing');
+}
+
+if (!process.env.SESSION_SECRET) {
+  throw new Error('SESSION_SECRET is missing');
+}
 
 // ── Security ──────────────────────────────────────────────────────────────────
 app.use(helmet({ contentSecurityPolicy: false }));
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  if (mongoose.connection.readyState === 1) {
+    return res.status(200).json({
+      status: 'healthy'
+    });
+  }
+
+  res.status(503).json({
+    status: 'unhealthy'
+  });
+});
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -33,14 +52,15 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Sessions ──────────────────────────────────────────────────────────────────
 app.use(session({
-  secret: process.env.SESSION_SECRET || 'fallback-secret',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   store: MongoStore.create({ mongoUrl: process.env.MONGODB_URI }),
   cookie: {
     maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production'
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax'
   }
 }));
 
@@ -75,14 +95,40 @@ app.use((req, res) => {
   res.status(404).render('404', { title: 'Page Not Found' });
 });
 
+
 // Error handler
 app.use((err, req, res, next) => {
   console.error(err.stack);
-  res.status(500).render('error', { title: 'Server Error', message: err.message });
+
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  res.status(500).render('error', {
+    title: 'Server Error',
+    message: process.env.NODE_ENV === 'production'
+      ? 'Something went wrong. Please try again later.'
+      : err.message
+  });
 });
 
 // ── Start ─────────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`🚀  Server running at http://localhost:${PORT}`);
-});
+
+async function startServer() {
+  try {
+    await mongoose.connect(process.env.MONGODB_URI);
+
+    console.log('MongoDB connected');
+
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+
+  } catch (error) {
+    console.error('MongoDB connection failed:', error.message);
+    process.exit(1);
+  }
+}
+
+startServer();

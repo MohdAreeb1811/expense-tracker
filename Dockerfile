@@ -1,10 +1,10 @@
-FROM node:20-alpine AS spend-mini
+FROM node:22-alpine AS spend-mini
 
 WORKDIR /app
 
 COPY package.json package-lock.json ./
 
-RUN npm ci
+RUN npm ci --omit=dev
 
 COPY . .
 
