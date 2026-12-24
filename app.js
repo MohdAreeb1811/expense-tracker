@@ -25,7 +25,7 @@ if (!process.env.SESSION_SECRET) {
 // ── Security ──────────────────────────────────────────────────────────────────
 app.use(helmet({ contentSecurityPolicy: false }));
 
-// Health check endpoint
+// Health check endpoint for Render to monitor MongoDB connectivity
 app.get('/health', (req, res) => {
   if (mongoose.connection.readyState === 1) {
     return res.status(200).json({
